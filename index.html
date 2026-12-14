@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar-custom {
+            width: 100%;
+            background: rgba(27, 94, 32, 0.96) !important;
+            backdrop-filter: blur(8px);
+            color: #ffffff !important;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
+            z-index: 1500;
+        }
+        body.in-iframe .navbar-custom {
+            display: none !important;
+        }
+        .navbar-brand-link,
+        .navbar-brand-link:hover,
+        .navbar-brand-link:focus {
+            color: #ffffff !important;
+            text-decoration: none !important;
+        }
+        .navbar-brand-link i,
+        .navbar-brand-link h5 {
+            color: #ffffff !important;
+        }
+        .navbar-brand-link small {
+            color: rgba(255, 255, 255, 0.5) !important;
+        }
+        .nav-link-home {
+            color: #ffffff !important;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.12);
+            transition: background 0.2s ease;
+            text-decoration: none !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-link-home:hover {
+            background: rgba(255, 255, 255, 0.25);
+            color: #ffffff !important;
+        }
+        .webgis-layout {
+            display: flex;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .sidebar-panel,
+        .sidebar-panel * {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+        }
+        .sidebar-panel {
+            flex-shrink: 0;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        .sidebar-left {
+            width: 245px;
+            border-right: 1px solid #e2e8f0;
+            padding: 12px 14px;
+        }
+        body.in-iframe .sidebar-left {
+            display: none !important;
+        }
+        body.in-iframe .sidebar-right {
+            width: 230px;
+            padding: 8px 10px;
+        }
+        .map-wrapper {
+            flex: 1;
+            position: relative;
+            height: 100%;
+            min-width: 0;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        .leaflet-popup {
+            display: none !important;
+        }
+        .sidebar-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            overflow-x: hidden;
+        }
+        .sidebar-card-title {
+            font-weight: 700;
+            font-size: 12px;
+            color: #0d3b12;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #cbd5e1;
+        }
+        .sidebar-subtitle {
+            font-weight: 700;
+            font-size: 11px;
+            color: #334155;
+            margin-top: 8px;
+            margin-bottom: 4px;
+            padding-top: 6px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .legenda-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11.5px;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+        .legenda-box {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            border: 1px solid #777;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .legenda-iframe-mini {
+            display: none;
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+            font-size: 11px;
+            color: #334155;
+            line-height: 1.5;
+        }
+        body.in-iframe .legenda-iframe-mini {
+            display: block;
+        }
+        .legenda-iframe-mini-title {
+            font-weight: 700;
+            margin-bottom: 4px;
+            font-size: 11.5px;
+            color: #0d3b12;
+        }
+        #sidebar-layer-container,
+        #sidebar-layer-container .leaflet-control-layers,
+        #sidebar-layer-container .leaflet-control-layers-list,
+        #sidebar-layer-container .leaflet-control-layers-overlays,
+        #sidebar-layer-container .leaflet-layerstree-children,
+        #sidebar-layer-container .leaflet-layerstree-node,
+        #sidebar-layer-container .leaflet-layerstree-header {
+            position: static !important;
+            box-shadow: none !important;
+            border: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            max-height: none !important;
+            overflow: visible !important;
+            backdrop-filter: none !important;
+        }
+        #sidebar-layer-container .leaflet-control-layers-toggle,
+        #sidebar-layer-container .leaflet-control-layers-expanded::before,
+        #sidebar-layer-container .leaflet-layerstree-hide,
+        #sidebar-layer-container .leaflet-layerstree-opened,
+        #sidebar-layer-container .leaflet-layerstree-closed {
+            display: none !important;
+        }
+        #sidebar-layer-container .leaflet-control-layers-overlays label,
+        #sidebar-layer-container .leaflet-control-layers-base label,
+        #sidebar-layer-container .leaflet-layerstree-header-label,
+        #sidebar-layer-container .leaflet-layerstree-header-name {
+            display: flex !important;
+            align-items: center !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+            font-size: 10.5px !important;
+            font-weight: 400 !important;
+            line-height: 1.3 !important;
+            color: #334155 !important;
+            margin: 0 !important;
+            padding: 1.5px 0 !important;
+            cursor: pointer;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        #sidebar-layer-container .leaflet-layerstree-node {
+            margin-bottom: 4px !important;
+        }
+        #sidebar-layer-container .leaflet-control-layers-selector {
+            accent-color: #2e7d32;
+            width: 13px;
+            height: 13px;
+            margin: 0 7px 0 0 !important;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .sidebar-right {
+            width: 285px;
+            border-left: 1px solid #e2e8f0;
+            padding: 12px 14px;
+            display: none;
+            flex-direction: column;
+            animation: slideInRight 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .sidebar-right.active {
+            display: flex;
+        }
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(14px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        .sidebar-right-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        .sidebar-right-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #cbd5e1;
+            flex-shrink: 0;
+        }
+        .sidebar-right-card-header h4 {
+            margin: 0;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #0d3b12;
+            line-height: 1.3;
+        }
+        .sidebar-close-btn {
+            background: #e2e8f0;
+            border: none;
+            color: #334155;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 15px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-left: 8px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .sidebar-close-btn:hover {
+            background: #1b5e20;
+            color: #ffffff;
+        }
+        .sidebar-right-body {
+            font-size: 12px;
+            color: #334155;
+            padding-right: 2px;
+        }
+        .sidebar-right-body table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .sidebar-right-body th {
+            display: block;
+            text-align: left;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #475569;
+            font-weight: 700;
+            padding-top: 8px;
+            padding-bottom: 2px;
+        }
+        .sidebar-right-body td {
+            display: block;
+            font-size: 12px;
+            color: #1e293b;
+            font-weight: 400;
+            line-height: 1.4;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            word-break: break-word;
+        }
+        .sidebar-right-body tr:last-child td {
+            border-bottom: none;
+        }
+        #pane_JumlahBankSampahperKecamatan_1 path,
+        .leaflet-pane path {
+            transition: fill-opacity 0.35s ease, stroke-opacity 0.35s ease, stroke-width 0.3s ease, fill 0.3s ease;
+        }
+        @media (min-width: 768px) {
+            .sidebar-left {
+                width: 280px;
+                padding: 16px;
+            }
+            .sidebar-right {
+                width: 335px;
+                padding: 16px;
+            }
+            .sidebar-card-title,
+            .sidebar-right-card-header h4 {
+                font-size: 13.5px;
+            }
+            .legenda-row {
+                font-size: 12.5px;
+                margin-bottom: 5px;
+            }
+            #sidebar-layer-container .leaflet-control-layers-overlays label,
+            #sidebar-layer-container .leaflet-control-layers-base label,
+            #sidebar-layer-container .leaflet-layerstree-header,
+            #sidebar-layer-container .leaflet-layerstree-header-label,
+            #sidebar-layer-container .leaflet-layerstree-header-name {
+                font-size: 11.5px !important;
+            }
+            #sidebar-layer-container .leaflet-layerstree-node {
+                margin-bottom: 5px !important;
+            }
+            .sidebar-right-body td {
+                font-size: 12.5px;
+            }
+        }
+        @media (min-width: 768px) {
+            .sidebar-left {
+                width: 275px;
+                padding: 16px;
+            }
+            .sidebar-right {
+                width: 340px;
+                padding: 16px;
+            }
+            .sidebar-card-title {
+                font-size: 13.5px;
+            }
+            .sidebar-right-card-header h4 {
+                font-size: 16px;
+            }
+            .legenda-row {
+                font-size: 12.5px;
+                margin-bottom: 5px;
+            }
+            #sidebar-layer-container .leaflet-control-layers-overlays label,
+            #sidebar-layer-container .leaflet-control-layers-base label,
+            #sidebar-layer-container .leaflet-layerstree-header,
+            #sidebar-layer-container .leaflet-layerstree-header-label,
+            #sidebar-layer-container .leaflet-layerstree-header-name {
+                font-size: 11.5px !important;
+            }
+            #sidebar-layer-container .leaflet-layerstree-node {
+                margin-bottom: 5px !important;
+            }
+            .sidebar-right-body th {
+                font-size: 12.5px;
+            }
+            .sidebar-right-body td {
+                font-size: 12.5px;
+            }
+        }
+        </style>
+        <title>Peta Jumlah Bank Sampah per Kecamatan - Kota Banjarmasin</title>
+    </head>
+    <body>
+        <nav class="navbar navbar-expand-lg navbar-custom py-2">
+            <div class="container-fluid px-4">
+                <a href="../dashboard.html#hero-home" class="d-flex align-items-center text-white text-decoration-none navbar-brand-link">
+                    <i class="bi bi-recycle fs-2 me-3"></i>
+                    <div>
+                        <h5 class="mb-0 fw-bold">Dashboard Persebaran Bank Sampah</h5>
+                        <small class="text-white-50">Kota Banjarmasin (Data Tahun 2025)</small>
+                    </div>
+                </a>
+
+                <div class="d-flex align-items-center gap-3 mt-2 mt-lg-0">
+                    <a href="../dashboard.html#hero-home" class="nav-link-home">
+                        <i class="bi bi-house-door-fill"></i> Home
+                    </a>
+
+                    <div class="d-flex align-items-center">
+                        <label for="filterKecamatan" class="me-2 text-white fw-semibold text-nowrap small">Filter Statistik:</label>
+                        <select id="filterKecamatan" class="form-select form-select-sm" style="min-width: 195px;">
+                            <option value="ALL">Semua Kecamatan</option>
+                            <option value="Banjarmasin Barat">Banjarmasin Barat</option>
+                            <option value="Banjarmasin Selatan">Banjarmasin Selatan</option>
+                            <option value="Banjarmasin Tengah">Banjarmasin Tengah</option>
+                            <option value="Banjarmasin Timur">Banjarmasin Timur</option>
+                            <option value="Banjarmasin Utara">Banjarmasin Utara</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="webgis-layout">
+            <aside class="sidebar-panel sidebar-left">
+                <div class="sidebar-card">
+                    <div class="sidebar-card-title">Control Layer</div>
+                    <div id="sidebar-layer-container"></div>
+                </div>
+
+                <div class="sidebar-card">
+                    <div class="sidebar-card-title">Legenda</div>
+
+                    <div class="sidebar-subtitle" style="border-top:none; margin-top:0; padding-top:0;">Batas Administrasi:</div>
+                    <div class="legenda-row">
+                        <svg width="24" height="10" viewBox="0 0 34 10" style="flex-shrink:0;">
+                            <line x1="0" y1="5" x2="34" y2="5" stroke="#111111" stroke-width="2.2" stroke-dasharray="9, 3, 2, 3"/>
+                        </svg>
+                        <span>Batas Administrasi Kota</span>
+                    </div>
+
+                    <div class="sidebar-subtitle">Jumlah Bank Sampah:</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: #f7fbff;"></span> 17 – 18 Unit (Rendah)</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: #c8dcf0;"></span> 19 – 21 Unit (Sedang - Bawah)</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: #73b2d8;"></span> 22 – 24 Unit (Sedang)</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: #2979b9;"></span> 25 – 26 Unit (Tinggi)</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: #08306b;"></span> 27 – 28 Unit (Sangat Tinggi)</div>
+                </div>
+            </aside>
+
+            <main class="map-wrapper">
+                <div id="map"></div>
+
+                <div class="legenda-iframe-mini">
+                    <div class="legenda-iframe-mini-title">Legenda</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: #f7fbff;"></span> 17 – 18 Unit (Rendah)</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: #6baed6;"></span> 19 – 23 Unit (Sedang)</div>
+                    <div class="legenda-row" style="margin-bottom:0;"><span class="legenda-box" style="background: #08519c;"></span> 24 – 28 Unit (Tinggi)</div>
+                </div>
+            </main>
+
+            <aside id="rightSidebar" class="sidebar-panel sidebar-right">
+                <div class="sidebar-right-card">
+                    <div class="sidebar-right-card-header">
+                        <h4 id="rightSidebarTitle">Informasi Wilayah</h4>
+                        <button id="rightSidebarClose" class="sidebar-close-btn" title="Tutup Panel">&times;</button>
+                    </div>
+                    <div id="rightSidebarBody" class="sidebar-right-body"></div>
+                </div>
+            </aside>
+        </div>
+
+        <script>
+            if (window.self !== window.top) {
+                document.body.classList.add('in-iframe');
+            }
+        </script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/JumlahBankSampahperKecamatan_1.js"></script>
+        <script src="data/BatasAdministrasiKotaBanjarmasin_2.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: 'rgba(255, 255, 0, 1.00)',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: 'rgba(255, 255, 0, 1.00)',
+                fillOpacity: 1
+              });
+            }
+        }
+        var defaultBounds = [[-3.385341099416653,114.49058713234206],[-3.258481478309834,114.74343414463901]];
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds(defaultBounds);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    var img = popup._contentNode.querySelector('td img');
+                    if (img) {
+                        if (img.complete && img.naturalHeight > 0) {
+                            popup.update();
+                        } else {
+                            img.addEventListener('load', function() { popup.update(); });
+                            img.addEventListener('error', function() { popup.update(); });
+                        }
+                    }
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+
+        map.createPane('pane_ESRIStandard_0');
+        map.getPane('pane_ESRIStandard_0').style.zIndex = 400;
+        var layer_ESRIStandard_0 = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            pane: 'pane_ESRIStandard_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        map.addLayer(layer_ESRIStandard_0);
+
+        function getKategoriJumlah(jumlah) {
+            var n = parseInt(jumlah) || 0;
+            if (n >= 24) return 'Tinggi';
+            if (n >= 19) return 'Sedang';
+            return 'Rendah';
+        }
+
+        function pop_JumlahBankSampahperKecamatan_1(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    var currentFilter = document.getElementById('filterKecamatan') ? document.getElementById('filterKecamatan').value : 'ALL';
+                    if (currentFilter === 'ALL') {
+                        for (var i in e.target._eventParents) {
+                            if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                                e.target._eventParents[i].resetStyle(e.target);
+                            }
+                        }
+                    } else {
+                        window.filterPetaJumlahKecamatan(currentFilter, false);
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var namaKec = feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '-';
+            var jmlUnit = feature.properties['No_count'] !== null ? autolinker.link(String(feature.properties['No_count']).replace(/'/g, '\'').toLocaleString()) : '0';
+            var kategori = getKategoriJumlah(feature.properties['No_count']);
+
+            var popupContent = '<table>\
+                    <tr>\
+                        <th scope="row">Kecamatan</th>\
+                        <td class="visible-with-data" id="name">' + namaKec + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jumlah Bank Sampah</th>\
+                        <td class="visible-with-data" id="No_count">' + jmlUnit + ' Unit</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Kategori Sebaran</th>\
+                        <td>' + kategori + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+            layer.on('popupopen', function(e) {
+                addClassToPopupIfMedia(content, e.popup);
+            });
+            layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_JumlahBankSampahperKecamatan_1_0(feature) {
+            if (feature.properties['No_count'] >= 26.400000 && feature.properties['No_count'] <= 28.000000 ) {
+                return {
+                pane: 'pane_JumlahBankSampahperKecamatan_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(8,48,107,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['No_count'] >= 24.200000 && feature.properties['No_count'] <= 26.400000 ) {
+                return {
+                pane: 'pane_JumlahBankSampahperKecamatan_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(41,121,185,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['No_count'] >= 21.000000 && feature.properties['No_count'] <= 24.200000 ) {
+                return {
+                pane: 'pane_JumlahBankSampahperKecamatan_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(115,178,216,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['No_count'] >= 17.800000 && feature.properties['No_count'] <= 21.000000 ) {
+                return {
+                pane: 'pane_JumlahBankSampahperKecamatan_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(200,220,240,1.0)',
+                interactive: true,
+            }
+            }
+            if (feature.properties['No_count'] >= 17.000000 && feature.properties['No_count'] <= 17.800000 ) {
+                return {
+                pane: 'pane_JumlahBankSampahperKecamatan_1',
+                opacity: 1,
+                color: 'rgba(35,35,35,1.0)',
+                dashArray: '',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 1.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(247,251,255,1.0)',
+                interactive: true,
+            }
+            }
+        }
+        map.createPane('pane_JumlahBankSampahperKecamatan_1');
+        map.getPane('pane_JumlahBankSampahperKecamatan_1').style.zIndex = 401;
+        map.getPane('pane_JumlahBankSampahperKecamatan_1').style['mix-blend-mode'] = 'normal';
+        var layer_JumlahBankSampahperKecamatan_1 = new L.geoJson(json_JumlahBankSampahperKecamatan_1, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_JumlahBankSampahperKecamatan_1',
+            layerName: 'layer_JumlahBankSampahperKecamatan_1',
+            pane: 'pane_JumlahBankSampahperKecamatan_1',
+            onEachFeature: pop_JumlahBankSampahperKecamatan_1,
+            style: style_JumlahBankSampahperKecamatan_1_0,
+        });
+        bounds_group.addLayer(layer_JumlahBankSampahperKecamatan_1);
+        map.addLayer(layer_JumlahBankSampahperKecamatan_1);
+
+        function style_BatasAdministrasiKotaBanjarmasin_2_0() {
+            return {
+                pane: 'pane_BatasAdministrasiKotaBanjarmasin_2',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '15.0,3.0,6.0,3.0',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(197,197,197,0.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_BatasAdministrasiKotaBanjarmasin_2');
+        map.getPane('pane_BatasAdministrasiKotaBanjarmasin_2').style.zIndex = 402;
+        map.getPane('pane_BatasAdministrasiKotaBanjarmasin_2').style['mix-blend-mode'] = 'normal';
+        var layer_BatasAdministrasiKotaBanjarmasin_2 = new L.geoJson(json_BatasAdministrasiKotaBanjarmasin_2, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_BatasAdministrasiKotaBanjarmasin_2',
+            layerName: 'layer_BatasAdministrasiKotaBanjarmasin_2',
+            pane: 'pane_BatasAdministrasiKotaBanjarmasin_2',
+            style: style_BatasAdministrasiKotaBanjarmasin_2_0,
+        });
+        bounds_group.addLayer(layer_BatasAdministrasiKotaBanjarmasin_2);
+        map.addLayer(layer_BatasAdministrasiKotaBanjarmasin_2);
+
+        var overlaysTree = [
+            {label: 'Batas Administrasi Kota Banjarmasin', layer: layer_BatasAdministrasiKotaBanjarmasin_2},
+            {label: 'Jumlah Bank Sampah per Kecamatan', layer: layer_JumlahBankSampahperKecamatan_1},
+            {label: "ESRI Standard", layer: layer_ESRIStandard_0},
+        ];
+        var lay = L.control.layers.tree(null, overlaysTree, {
+            collapsed: false,
+        });
+        lay.addTo(map);
+        setBounds();
+
+        (function() {
+            var layerContainer = lay.getContainer();
+            var targetSidebar = document.getElementById('sidebar-layer-container');
+            if (layerContainer && targetSidebar) {
+                targetSidebar.appendChild(layerContainer);
+                layerContainer.classList.add('leaflet-control-layers-expanded');
+            }
+            setTimeout(function() { map.invalidateSize(); }, 50);
+        })();
+        </script>
+
+        <script>
+        var rightSidebar = document.getElementById('rightSidebar');
+        var rightTitle = document.getElementById('rightSidebarTitle');
+        var rightBody = document.getElementById('rightSidebarBody');
+        var closeBtn = document.getElementById('rightSidebarClose');
+
+        function closeRightSidebar() {
+            rightSidebar.classList.remove('active');
+            map.closePopup();
+            setTimeout(function() { map.invalidateSize(); }, 40);
+        }
+
+        closeBtn.addEventListener('click', closeRightSidebar);
+
+        map.on('popupopen', function(e) {
+            var content = e.popup.getContent();
+            var tempDiv = document.createElement('div');
+
+            if (typeof content === 'string') {
+                tempDiv.innerHTML = content;
+            } else if (content instanceof HTMLElement) {
+                tempDiv.appendChild(content.cloneNode(true));
+            }
+
+            rightTitle.textContent = 'Informasi Wilayah';
+            rightBody.innerHTML = tempDiv.innerHTML;
+            rightSidebar.classList.add('active');
+
+            setTimeout(function() { map.invalidateSize(); }, 40);
+        });
+
+        map.on('click', function() {
+            if (rightSidebar.classList.contains('active')) {
+                closeRightSidebar();
+            }
+        });
+
+        (function() {
+            var filterDropdown = document.getElementById('filterKecamatan');
+
+            window.filterPetaJumlahKecamatan = function(selectedKec, shouldZoom) {
+                var val = (!selectedKec || selectedKec === 'ALL' || selectedKec === 'all') ? 'ALL' : selectedKec;
+                var doZoom = (shouldZoom !== false);
+
+                if (filterDropdown && filterDropdown.value !== val) {
+                    filterDropdown.value = val;
+                }
+
+                var targetBounds = null;
+                var matchedLayer = null;
+
+                layer_JumlahBankSampahperKecamatan_1.eachLayer(function(l) {
+                    layer_JumlahBankSampahperKecamatan_1.resetStyle(l);
+                    var kecName = String((l.feature && l.feature.properties && l.feature.properties['name']) || '');
+                    if (val !== 'ALL') {
+                        if (kecName.toLowerCase() === val.toLowerCase()) {
+                            l.setStyle({ weight: 2.8, color: '#0d3b12', fillOpacity: 1 });
+                            targetBounds = l.getBounds();
+                            matchedLayer = l;
+                        } else {
+                            l.setStyle({ fillOpacity: 0.18, opacity: 0.3 });
+                        }
+                    }
+                });
+
+                if (doZoom) {
+                    if (val === 'ALL') {
+                        if (rightSidebar.classList.contains('active')) {
+                            rightSidebar.classList.remove('active');
+                            map.closePopup();
+                        }
+                        requestAnimationFrame(function() {
+                            map.invalidateSize({ animate: false });
+                            map.flyToBounds(defaultBounds, {
+                                padding: [24, 24],
+                                duration: 0.25,
+                                easeLinearity: 0.35
+                            });
+                        });
+                    } else if (targetBounds && targetBounds.isValid()) {
+                        if (matchedLayer) {
+                            matchedLayer.openPopup();
+                        }
+                        requestAnimationFrame(function() {
+                            map.invalidateSize({ animate: false });
+                            map.flyToBounds(targetBounds, {
+                                padding: [28, 28],
+                                duration: 0.25,
+                                easeLinearity: 0.35
+                            });
+                        });
+                    }
+                }
+            };
+
+            if (filterDropdown) {
+                filterDropdown.addEventListener('change', function() {
+                    window.filterPetaJumlahKecamatan(this.value, true);
+                });
+            }
+
+            if (window.self !== window.top) {
+                try {
+                    var parentFilter = window.parent.document.getElementById('filterKecamatan');
+                    if (parentFilter) {
+                        if (parentFilter.value && parentFilter.value !== 'ALL') {
+                            window.filterPetaJumlahKecamatan(parentFilter.value, true);
+                        }
+                        parentFilter.addEventListener('change', function() {
+                            window.filterPetaJumlahKecamatan(this.value, true);
+                        });
+                    }
+                } catch (err) {
+                }
+            }
+        })();
+        </script>
+    </body>
+</html>
