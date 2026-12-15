@@ -1,0 +1,1623 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+        <meta name="mobile-web-app-capable" content="yes">
+        <meta name="apple-mobile-web-app-capable" content="yes">
+        <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+        <link rel="stylesheet" href="css/leaflet.css">
+        <link rel="stylesheet" href="css/L.Control.Layers.Tree.css">
+        <link rel="stylesheet" href="css/qgis2web.css">
+        <link rel="stylesheet" href="css/fontawesome-all.min.css">
+        <link rel="stylesheet" href="css/leaflet.photon.css">
+        <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            padding: 0;
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .navbar-custom {
+            width: 100%;
+            background: rgba(27, 94, 32, 0.96) !important;
+            backdrop-filter: blur(8px);
+            color: #ffffff !important;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+            flex-shrink: 0;
+            z-index: 1500;
+        }
+        body.in-iframe .navbar-custom,
+        body.in-iframe .sidebar-left,
+        body.in-iframe .sidebar-right {
+            display: none !important;
+        }
+        .navbar-brand-link,
+        .navbar-brand-link:hover,
+        .navbar-brand-link:focus {
+            color: #ffffff !important;
+            text-decoration: none !important;
+        }
+        .navbar-brand-link i,
+        .navbar-brand-link h5 {
+            color: #ffffff !important;
+        }
+        .navbar-brand-link small {
+            color: rgba(255, 255, 255, 0.5) !important;
+        }
+        .nav-link-home {
+            color: #ffffff !important;
+            font-weight: 600;
+            padding: 6px 14px;
+            border-radius: 50px;
+            background: rgba(255, 255, 255, 0.12);
+            transition: background 0.2s ease;
+            text-decoration: none !important;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .nav-link-home:hover {
+            background: rgba(255, 255, 255, 0.25);
+            color: #ffffff !important;
+        }
+        .webgis-layout {
+            display: flex;
+            width: 100%;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
+        }
+        .sidebar-panel,
+        .sidebar-panel * {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+        }
+        .sidebar-panel {
+            flex-shrink: 0;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+            z-index: 1000;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        .sidebar-left {
+            width: 245px;
+            border-right: 1px solid #e2e8f0;
+            padding: 12px 14px;
+        }
+        .sidebar-right {
+            width: 285px;
+            border-left: 1px solid #e2e8f0;
+            padding: 12px 14px;
+            display: none;
+            flex-direction: column;
+        }
+        .sidebar-right.active {
+            display: flex;
+        }
+        .map-wrapper {
+            flex: 1;
+            position: relative;
+            height: 100%;
+            min-width: 0;
+        }
+        #map {
+            width: 100%;
+            height: 100%;
+        }
+        .legenda-iframe-mini {
+            display: none;
+            position: absolute;
+            bottom: 12px;
+            left: 12px;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+            font-size: 11px;
+            color: #334155;
+            line-height: 1.45;
+            max-width: 205px;
+        }
+        body.in-iframe .legenda-iframe-mini {
+            display: block;
+        }
+        .legenda-iframe-mini-title {
+            font-weight: 700;
+            margin-bottom: 5px;
+            font-size: 11.5px;
+            color: #0d3b12;
+        }
+        .legenda-iframe-mini-subtitle {
+            font-weight: 700;
+            font-size: 10px;
+            color: #334155;
+            margin-top: 5px;
+            margin-bottom: 3px;
+            padding-top: 4px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .leaflet-popup {
+            display: none !important;
+        }
+        .sidebar-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            overflow-x: hidden;
+            flex-shrink: 0;
+        }
+        .sidebar-card-title {
+            font-weight: 700;
+            font-size: 12px;
+            color: #0d3b12;
+            margin-bottom: 8px;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #cbd5e1;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sidebar-subtitle {
+            font-weight: 700;
+            font-size: 11px;
+            color: #334155;
+            margin-top: 8px;
+            margin-bottom: 4px;
+            padding-top: 6px;
+            border-top: 1px solid #e2e8f0;
+        }
+        .legenda-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11.5px;
+            color: #334155;
+            margin-bottom: 4px;
+        }
+        .legenda-box {
+            width: 14px;
+            height: 14px;
+            border-radius: 3px;
+            border: 1px solid #777;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+        .nearest-card {
+            background: linear-gradient(180deg, #f0fdf4 0%, #f8fafc 100%);
+            border: 1px solid #bbf7d0;
+        }
+        .nearest-helper-text {
+            font-size: 11px;
+            color: #475569;
+            margin-bottom: 8px;
+            line-height: 1.35;
+        }
+        .nearest-btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px;
+        }
+        .btn-loc-gps,
+        .btn-loc-manual {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            border-radius: 8px;
+            padding: 7px 8px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+        .btn-loc-gps {
+            background: #1b5e20;
+            color: #ffffff;
+            border: 1px solid #1b5e20;
+            box-shadow: 0 2px 5px rgba(27, 94, 32, 0.2);
+        }
+        .btn-loc-gps:hover:not(:disabled) {
+            background: #2e7d32;
+            border-color: #2e7d32;
+            transform: translateY(-1px);
+        }
+        .btn-loc-gps:disabled {
+            opacity: 0.7;
+            cursor: wait;
+        }
+        .btn-loc-manual {
+            background: #ffffff;
+            color: #1b5e20;
+            border: 1.5px solid #1b5e20;
+        }
+        .btn-loc-manual:hover {
+            background: #ecfdf5;
+            transform: translateY(-1px);
+        }
+        .btn-loc-manual.active {
+            background: #fef08a;
+            border-color: #eab308;
+            color: #854d0e;
+            box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.2);
+        }
+        .btn-reset-loc {
+            width: 100%;
+            margin-top: 8px;
+            background: #fef2f2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+            border-radius: 7px;
+            padding: 6px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            transition: background 0.2s ease;
+        }
+        .btn-reset-loc:hover {
+            background: #fee2e2;
+        }
+        #sidebar-layer-container,
+        #sidebar-layer-container .leaflet-control-layers,
+        #sidebar-layer-container .leaflet-control-layers-list,
+        #sidebar-layer-container .leaflet-control-layers-overlays,
+        #sidebar-layer-container .leaflet-layerstree-children,
+        #sidebar-layer-container .leaflet-layerstree-node,
+        #sidebar-layer-container .leaflet-layerstree-header {
+            position: static !important;
+            box-shadow: none !important;
+            border: none !important;
+            background: transparent !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            max-height: none !important;
+            overflow: visible !important;
+            backdrop-filter: none !important;
+        }
+        #sidebar-layer-container .leaflet-control-layers-toggle,
+        #sidebar-layer-container .leaflet-control-layers-expanded::before,
+        #sidebar-layer-container .leaflet-layerstree-hide,
+        #sidebar-layer-container .leaflet-layerstree-opened,
+        #sidebar-layer-container .leaflet-layerstree-closed {
+            display: none !important;
+        }
+        #sidebar-layer-container .leaflet-control-layers-overlays label,
+        #sidebar-layer-container .leaflet-control-layers-base label,
+        #sidebar-layer-container .leaflet-layerstree-header-label,
+        #sidebar-layer-container .leaflet-layerstree-header-name {
+            display: flex !important;
+            align-items: center !important;
+            white-space: normal !important;
+            word-break: break-word !important;
+            font-size: 10.5px !important;
+            font-weight: 400 !important;
+            line-height: 1.3 !important;
+            color: #334155 !important;
+            margin: 0 !important;
+            padding: 1.5px 0 !important;
+            cursor: pointer;
+            width: 100% !important;
+            min-width: 0 !important;
+        }
+        #sidebar-layer-container .leaflet-layerstree-node {
+            margin-bottom: 4px !important;
+        }
+        #sidebar-layer-container .leaflet-control-layers-selector {
+            accent-color: #2e7d32;
+            width: 13px;
+            height: 13px;
+            margin: 0 7px 0 0 !important;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .sidebar-right-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        .sidebar-right-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #cbd5e1;
+            flex-shrink: 0;
+        }
+        .sidebar-right-card-header h4 {
+            margin: 0;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: #0d3b12;
+            line-height: 1.3;
+        }
+        .sidebar-close-btn {
+            background: #e2e8f0;
+            border: none;
+            color: #334155;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            cursor: pointer;
+            font-size: 15px;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-left: 8px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .sidebar-close-btn:hover {
+            background: #1b5e20;
+            color: #ffffff;
+        }
+        #nearestRightPanel {
+            display: none;
+            background: #ffffff;
+            border: 1px solid #bbf7d0;
+            border-radius: 9px;
+            padding: 10px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.04);
+            flex-shrink: 0;
+        }
+        .nearest-rank-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: #1b5e20;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .nearest-rank-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 7px;
+            padding: 7px 9px;
+            margin-bottom: 6px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 11.5px;
+            transition: all 0.18s ease;
+        }
+        .nearest-rank-item:last-child {
+            margin-bottom: 0;
+        }
+        .nearest-rank-item:hover {
+            border-color: #2e7d32;
+            background: #f0fdf4;
+        }
+        .nearest-rank-item.active {
+            border-color: #1b5e20;
+            background: #dcfce7;
+            box-shadow: inset 3px 0 0 #1b5e20;
+        }
+        .rank-name-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-weight: 600;
+            color: #1e293b;
+            min-width: 0;
+        }
+        .rank-dist-badge {
+            background: #ffffff;
+            border: 1px solid #bbf7d0;
+            color: #1b5e20;
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 50px;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .nearest-rank-item.active .rank-dist-badge {
+            background: #1b5e20;
+            border-color: #1b5e20;
+            color: #ffffff;
+        }
+        .route-summary-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-left: 4px solid #1d4ed8;
+            border-radius: 7px;
+            padding: 8px 10px;
+            margin-top: 9px;
+            font-size: 11.5px;
+            color: #1e3a8a;
+            line-height: 1.4;
+        }
+        .btn-gmaps-nav {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            background: #1d4ed8;
+            color: #ffffff !important;
+            text-decoration: none;
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 8px 10px;
+            border-radius: 8px;
+            margin-top: 8px;
+            transition: background 0.2s ease;
+        }
+        .btn-gmaps-nav:hover {
+            background: #1e40af;
+        }
+        .route-tooltip-badge {
+            background: #0f172a;
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            padding: 4px 9px;
+            font-weight: 600;
+            font-size: 11px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+        }
+        .sidebar-right-body {
+            font-size: 12px;
+            color: #334155;
+            padding-right: 2px;
+        }
+        .sidebar-right-body table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .sidebar-right-body th {
+            display: block;
+            text-align: left;
+            font-size: 10.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #475569;
+            font-weight: 700;
+            padding-top: 8px;
+            padding-bottom: 2px;
+        }
+        .sidebar-right-body td {
+            display: block;
+            font-size: 12px;
+            color: #1e293b;
+            font-weight: 400;
+            line-height: 1.4;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            word-break: break-word;
+        }
+        .sidebar-right-body tr:last-child td {
+            border-bottom: none;
+        }
+        .sidebar-right-body img {
+            width: 100% !important;
+            max-width: 100% !important;
+            height: auto !important;
+            max-height: 170px;
+            object-fit: cover;
+            border-radius: 8px;
+            margin-top: 6px;
+            cursor: zoom-in;
+            border: 1px solid #e2e8f0;
+        }
+        #pane_BatasKecamatanKotaBanjarmasin_1 path,
+        .leaflet-pane path {
+            transition: fill-opacity 0.25s ease, stroke-opacity 0.25s ease, stroke-width 0.25s ease;
+        }
+        #foto-lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.82);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            cursor: zoom-out;
+        }
+        #foto-lightbox img {
+            max-width: 90%;
+            max-height: 90%;
+            border-radius: 10px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+        }
+        @media (max-width: 767px) {
+            .sidebar-left {
+                width: 210px;
+                padding: 8px 10px;
+            }
+            .sidebar-right {
+                width: 245px;
+                padding: 8px 10px;
+            }
+        }
+        @media (min-width: 768px) {
+            .sidebar-left {
+                width: 280px;
+                padding: 16px;
+            }
+            .sidebar-right {
+                width: 335px;
+                padding: 16px;
+            }
+            .sidebar-card-title,
+            .sidebar-right-card-header h4 {
+                font-size: 13.5px;
+            }
+            .legenda-row {
+                font-size: 12.5px;
+                margin-bottom: 5px;
+            }
+            #sidebar-layer-container .leaflet-control-layers-overlays label,
+            #sidebar-layer-container .leaflet-control-layers-base label,
+            #sidebar-layer-container .leaflet-layerstree-header,
+            #sidebar-layer-container .leaflet-layerstree-header-label,
+            #sidebar-layer-container .leaflet-layerstree-header-name {
+                font-size: 11.5px !important;
+            }
+            #sidebar-layer-container .leaflet-layerstree-node {
+                margin-bottom: 5px !important;
+            }
+            .sidebar-right-body td {
+                font-size: 12.5px;
+            }
+        }
+        </style>
+        <title>Peta Persebaran Bank Sampah - Kota Banjarmasin</title>
+    </head>
+    <body>
+        <nav class="navbar navbar-expand-lg navbar-custom py-2">
+            <div class="container-fluid px-4">
+                <a href="../dashboard.html#hero-home" class="d-flex align-items-center text-white text-decoration-none navbar-brand-link">
+                    <i class="bi bi-recycle fs-2 me-3"></i>
+                    <div>
+                        <h5 class="mb-0 fw-bold">Dashboard Persebaran Bank Sampah</h5>
+                        <small class="text-white-50">Kota Banjarmasin (Data Tahun 2025)</small>
+                    </div>
+                </a>
+
+                <div class="d-flex align-items-center gap-3 mt-2 mt-lg-0">
+                    <a href="../dashboard.html#hero-home" class="nav-link-home">
+                        <i class="bi bi-house-door-fill"></i> Home
+                    </a>
+
+                    <div class="d-flex align-items-center">
+                        <label for="filterKecamatan" class="me-2 text-white fw-semibold text-nowrap small">Filter Statistik:</label>
+                        <select id="filterKecamatan" class="form-select form-select-sm" style="min-width: 195px;">
+                            <option value="ALL">Semua Kecamatan</option>
+                            <option value="Banjarmasin Barat">Banjarmasin Barat</option>
+                            <option value="Banjarmasin Selatan">Banjarmasin Selatan</option>
+                            <option value="Banjarmasin Tengah">Banjarmasin Tengah</option>
+                            <option value="Banjarmasin Timur">Banjarmasin Timur</option>
+                            <option value="Banjarmasin Utara">Banjarmasin Utara</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="webgis-layout">
+            <aside class="sidebar-panel sidebar-left">
+                <div class="sidebar-card nearest-card">
+                    <div class="sidebar-card-title">
+                        <i class="bi bi-geo-alt-fill text-success"></i> Cari Lokasi Terdekat
+                    </div>
+                    <div class="nearest-helper-text">
+                        Temukan 5 bank sampah terdekat berdasarkan rute jalan raya dari titik Anda.
+                    </div>
+                    <div class="nearest-btn-row">
+                        <button type="button" id="btnGps" class="btn-loc-gps" onclick="deteksiGPS()">
+                            <i class="bi bi-crosshair"></i> Lokasi Saya
+                        </button>
+                        <button type="button" id="btnPilihTitik" class="btn-loc-manual" onclick="toggleModeKlikPeta()">
+                            <i class="bi bi-cursor"></i> Pilih Titik
+                        </button>
+                    </div>
+                    <button type="button" id="btnResetLokasi" class="btn-reset-loc" onclick="resetLokasiPengguna()">
+                        <i class="bi bi-x-circle"></i> Hapus Titik &amp; Rute
+                    </button>
+                </div>
+
+                <div class="sidebar-card">
+                    <div class="sidebar-card-title">Control Layer</div>
+                    <div id="sidebar-layer-container"></div>
+                </div>
+
+                <div class="sidebar-card">
+                    <div class="sidebar-card-title">Legenda</div>
+                    
+                    <div class="legenda-row">
+                        <svg viewBox="0 0 24 32" width="16" height="20" style="flex-shrink:0;">
+                            <path fill="#2e7d32" stroke="#ffffff" stroke-width="1.5" d="M12 1C6.48 1 2 5.48 2 11c0 7.5 10 19 10 19s10-11.5 10-19c0-5.52-4.48-10-10-10z"/>
+                            <circle cx="12" cy="11" r="4" fill="#ffffff"/>
+                        </svg>
+                        <span id="legendaUnitLabel">Lokasi Bank Sampah (112 Unit)</span>
+                    </div>
+
+                    <div class="sidebar-subtitle">Batas Administrasi:</div>
+                    <div class="legenda-row">
+                        <svg width="24" height="10" viewBox="0 0 34 10" style="flex-shrink:0;">
+                            <line x1="0" y1="5" x2="34" y2="5" stroke="#111111" stroke-width="2.2" stroke-dasharray="9, 3, 2, 3"/>
+                        </svg>
+                        <span>Batas Administrasi Kota</span>
+                    </div>
+                    <div class="legenda-row">
+                        <svg width="24" height="10" viewBox="0 0 34 10" style="flex-shrink:0;">
+                            <line x1="0" y1="5" x2="34" y2="5" stroke="#444444" stroke-width="1.8" stroke-dasharray="5, 4"/>
+                        </svg>
+                        <span>Batas Kecamatan</span>
+                    </div>
+
+                    <div class="sidebar-subtitle">Wilayah Kecamatan:</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: rgba(228,96,47,0.75);"></span> Banjarmasin Barat</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: rgba(82,35,211,0.75);"></span> Banjarmasin Selatan</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: rgba(193,240,75,0.75);"></span> Banjarmasin Tengah</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: rgba(35,215,83,0.75);"></span> Banjarmasin Timur</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: rgba(21,167,220,0.75);"></span> Banjarmasin Utara</div>
+                </div>
+            </aside>
+
+            <main class="map-wrapper">
+                <div id="map"></div>
+
+                <div class="legenda-iframe-mini">
+                    <div class="legenda-iframe-mini-title">Legenda</div>
+                    <div class="legenda-row">
+                        <svg viewBox="0 0 24 32" width="14" height="17" style="flex-shrink:0;">
+                            <path fill="#2e7d32" stroke="#ffffff" stroke-width="1.5" d="M12 1C6.48 1 2 5.48 2 11c0 7.5 10 19 10 19s10-11.5 10-19c0-5.52-4.48-10-10-10z"/>
+                            <circle cx="12" cy="11" r="4" fill="#ffffff"/>
+                        </svg>
+                        <span id="legendaUnitLabelMini">Bank Sampah (112 Unit)</span>
+                    </div>
+                    <div class="legenda-row">
+                        <svg width="20" height="10" viewBox="0 0 34 10" style="flex-shrink:0;">
+                            <line x1="0" y1="5" x2="34" y2="5" stroke="#111111" stroke-width="2.2" stroke-dasharray="9, 3, 2, 3"/>
+                        </svg>
+                        <span>Batas Kota</span>
+                    </div>
+                    <div class="legenda-row">
+                        <svg width="20" height="10" viewBox="0 0 34 10" style="flex-shrink:0;">
+                            <line x1="0" y1="5" x2="34" y2="5" stroke="#444444" stroke-width="1.8" stroke-dasharray="5, 4"/>
+                        </svg>
+                        <span>Batas Kecamatan</span>
+                    </div>
+
+                    <div class="legenda-iframe-mini-subtitle">Wilayah Kecamatan:</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: rgba(228,96,47,0.75);"></span> Banjarmasin Barat</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: rgba(82,35,211,0.75);"></span> Banjarmasin Selatan</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: rgba(193,240,75,0.75);"></span> Banjarmasin Tengah</div>
+                    <div class="legenda-row"><span class="legenda-box" style="background: rgba(35,215,83,0.75);"></span> Banjarmasin Timur</div>
+                    <div class="legenda-row" style="margin-bottom:0;"><span class="legenda-box" style="background: rgba(21,167,220,0.75);"></span> Banjarmasin Utara</div>
+                </div>
+            </main>
+
+            <aside id="rightSidebar" class="sidebar-panel sidebar-right">
+                <div class="sidebar-right-card">
+                    <div class="sidebar-right-card-header">
+                        <h4 id="rightSidebarTitle">Informasi Bank Sampah</h4>
+                        <button id="rightSidebarClose" class="sidebar-close-btn" title="Tutup Panel">&times;</button>
+                    </div>
+
+                    <div id="nearestRightPanel">
+                        <div class="nearest-rank-title">
+                            <i class="bi bi-trophy-fill text-warning"></i> 5 Bank Sampah Terdekat
+                        </div>
+                        <div id="nearestRankList"></div>
+                        <div id="routeSummaryBox" class="route-summary-box" style="display:none;"></div>
+                        <a id="btnGmapsNav" href="#" target="_blank" rel="noopener" class="btn-gmaps-nav" style="display:none;">
+                            <i class="bi bi-sign-turn-right-fill"></i> Buka Rute di Google Maps
+                        </a>
+                    </div>
+
+                    <div id="rightSidebarBody" class="sidebar-right-body"></div>
+                </div>
+            </aside>
+        </div>
+
+        <script>
+            if (window.self !== window.top) {
+                document.body.classList.add('in-iframe');
+            }
+        </script>
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+        <script src="js/qgis2web_expressions.js"></script>
+        <script src="js/leaflet.js"></script>
+        <script src="js/L.Control.Layers.Tree.min.js"></script>
+        <script src="js/leaflet.rotatedMarker.js"></script>
+        <script src="js/leaflet.pattern.js"></script>
+        <script src="js/leaflet-hash.js"></script>
+        <script src="js/Autolinker.min.js"></script>
+        <script src="js/rbush.min.js"></script>
+        <script src="js/labelgun.min.js"></script>
+        <script src="js/labels.js"></script>
+        <script src="js/leaflet.photon.js"></script>
+        <script src="data/BatasKecamatanKotaBanjarmasin_1.js"></script>
+        <script src="data/BatasAdministrasiKotaBanjarmasin_2.js"></script>
+        <script src="data/TitikKoordinatBanksampah2025_3.js"></script>
+        <script>
+        var highlightLayer;
+        function highlightFeature(e) {
+            highlightLayer = e.target;
+
+            if (e.target.feature.geometry.type === 'LineString' || e.target.feature.geometry.type === 'MultiLineString') {
+              highlightLayer.setStyle({
+                color: 'rgba(255, 255, 0, 1.00)',
+              });
+            } else {
+              highlightLayer.setStyle({
+                fillColor: 'rgba(255, 255, 0, 1.00)',
+                fillOpacity: 1
+              });
+            }
+        }
+        var defaultBounds = [[-3.387156966680442,114.48980754237607],[-3.2602975790182764,114.74265455467301]];
+        var map = L.map('map', {
+            zoomControl:false, maxZoom:28, minZoom:1
+        }).fitBounds(defaultBounds);
+        var hash = new L.Hash(map);
+        map.attributionControl.setPrefix('<a href="https://github.com/qgis2web/qgis2web" target="_blank">qgis2web</a> &middot; <a href="https://leafletjs.com" title="A JS library for interactive maps">Leaflet</a> &middot; <a href="https://qgis.org">QGIS</a>');
+        var autolinker = new Autolinker({truncate: {length: 30, location: 'smart'}});
+        function removeEmptyRowsFromPopupContent(content, feature) {
+         var tempDiv = document.createElement('div');
+         tempDiv.innerHTML = content;
+         var rows = tempDiv.querySelectorAll('tr');
+         for (var i = 0; i < rows.length; i++) {
+             var td = rows[i].querySelector('td.visible-with-data');
+             var key = td ? td.id : '';
+             if (td && td.classList.contains('visible-with-data') && feature.properties[key] == null) {
+                 rows[i].parentNode.removeChild(rows[i]);
+             }
+         }
+         return tempDiv.innerHTML;
+        }
+        function addClassToPopupIfMedia(content, popup) {
+            var tempDiv = document.createElement('div');
+            tempDiv.innerHTML = content;
+            var imgTd = tempDiv.querySelector('td img');
+            if (imgTd) {
+                var src = imgTd.getAttribute('src');
+                if (/\.(jpg|jpeg|png|gif|bmp|webp|avif)$/i.test(src)) {
+                    popup._contentNode.classList.add('media');
+                    var img = popup._contentNode.querySelector('td img');
+                    if (img) {
+                        if (img.complete && img.naturalHeight > 0) {
+                            popup.update();
+                        } else {
+                            img.addEventListener('load', function() {
+                                popup.update();
+                            });
+                            img.addEventListener('error', function() {
+                                popup.update();
+                            });
+                        }
+                    }
+                } else if (/\.(mp3|wav|ogg|aac)$/i.test(src)) {
+                    var audio = document.createElement('audio');
+                    audio.controls = true;
+                    audio.src = src;
+                    imgTd.parentNode.replaceChild(audio, imgTd);
+                    popup._contentNode.classList.add('media');
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else if (/\.(mp4|webm|ogg|mov)$/i.test(src)) {
+                    var video = document.createElement('video');
+                    video.controls = true;
+                    video.src = src;
+                    video.style.width = "400px";
+                    video.style.height = "300px";
+                    video.style.maxHeight = "60vh";
+                    video.style.maxWidth = "60vw";
+                    imgTd.parentNode.replaceChild(video, imgTd);
+                    popup._contentNode.classList.add('media');
+                    video.addEventListener('loadedmetadata', function() {
+                        popup.update();
+                    });
+                    setTimeout(function() {
+                        popup.setContent(tempDiv.innerHTML);
+                        popup.update();
+                    }, 10);
+                } else {
+                    popup._contentNode.classList.remove('media');
+                }
+            } else {
+                popup._contentNode.classList.remove('media');
+            }
+        }
+        var zoomControl = L.control.zoom({
+            position: 'topleft'
+        }).addTo(map);
+        var bounds_group = new L.featureGroup([]);
+        function setBounds() {
+        }
+        map.createPane('pane_ESRIStandard_0');
+        map.getPane('pane_ESRIStandard_0').style.zIndex = 400;
+        var layer_ESRIStandard_0 = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            pane: 'pane_ESRIStandard_0',
+            opacity: 1.0,
+            attribution: '',
+            minZoom: 1,
+            maxZoom: 28,
+            minNativeZoom: 0,
+            maxNativeZoom: 20
+        });
+        layer_ESRIStandard_0;
+        map.addLayer(layer_ESRIStandard_0);
+        function pop_BatasKecamatanKotaBanjarmasin_1(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BatasKecamatanKotaBanjarmasin_1_0(feature) {
+            switch(String(feature.properties['name'])) {
+                case 'Banjarmasin Barat':
+                    return {
+                pane: 'pane_BatasKecamatanKotaBanjarmasin_1',
+                opacity: 1,
+                color: 'rgba(58,58,58,0.505)',
+                dashArray: '10.0,2.0',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(228,96,47,0.505)',
+                interactive: false,
+            }
+                    break;
+                case 'Banjarmasin Selatan':
+                    return {
+                pane: 'pane_BatasKecamatanKotaBanjarmasin_1',
+                opacity: 1,
+                color: 'rgba(58,58,58,0.505)',
+                dashArray: '10.0,2.0',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(82,35,211,0.505)',
+                interactive: false,
+            }
+                    break;
+                case 'Banjarmasin Tengah':
+                    return {
+                pane: 'pane_BatasKecamatanKotaBanjarmasin_1',
+                opacity: 1,
+                color: 'rgba(58,58,58,0.505)',
+                dashArray: '10.0,2.0',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(193,240,75,0.505)',
+                interactive: false,
+            }
+                    break;
+                case 'Banjarmasin Timur':
+                    return {
+                pane: 'pane_BatasKecamatanKotaBanjarmasin_1',
+                opacity: 1,
+                color: 'rgba(58,58,58,0.505)',
+                dashArray: '10.0,2.0',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(35,215,83,0.505)',
+                interactive: false,
+            }
+                    break;
+                case 'Banjarmasin Utara':
+                    return {
+                pane: 'pane_BatasKecamatanKotaBanjarmasin_1',
+                opacity: 1,
+                color: 'rgba(58,58,58,0.505)',
+                dashArray: '10.0,2.0',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 2.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(21,167,220,0.505)',
+                interactive: false,
+            }
+                    break;
+            }
+        }
+        map.createPane('pane_BatasKecamatanKotaBanjarmasin_1');
+        map.getPane('pane_BatasKecamatanKotaBanjarmasin_1').style.zIndex = 401;
+        map.getPane('pane_BatasKecamatanKotaBanjarmasin_1').style['mix-blend-mode'] = 'normal';
+        var layer_BatasKecamatanKotaBanjarmasin_1 = new L.geoJson(json_BatasKecamatanKotaBanjarmasin_1, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_BatasKecamatanKotaBanjarmasin_1',
+            layerName: 'layer_BatasKecamatanKotaBanjarmasin_1',
+            pane: 'pane_BatasKecamatanKotaBanjarmasin_1',
+            onEachFeature: pop_BatasKecamatanKotaBanjarmasin_1,
+            style: style_BatasKecamatanKotaBanjarmasin_1_0,
+        });
+        bounds_group.addLayer(layer_BatasKecamatanKotaBanjarmasin_1);
+        map.addLayer(layer_BatasKecamatanKotaBanjarmasin_1);
+        function pop_BatasAdministrasiKotaBanjarmasin_2(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td colspan="2">' + (feature.properties['name'] !== null ? autolinker.link(String(feature.properties['name']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_BatasAdministrasiKotaBanjarmasin_2_0() {
+            return {
+                pane: 'pane_BatasAdministrasiKotaBanjarmasin_2',
+                opacity: 1,
+                color: 'rgba(0,0,0,1.0)',
+                dashArray: '15.0,3.0,6.0,3.0',
+                lineCap: 'butt',
+                lineJoin: 'miter',
+                weight: 3.0, 
+                fill: true,
+                fillOpacity: 1,
+                fillColor: 'rgba(197,197,197,0.0)',
+                interactive: false,
+            }
+        }
+        map.createPane('pane_BatasAdministrasiKotaBanjarmasin_2');
+        map.getPane('pane_BatasAdministrasiKotaBanjarmasin_2').style.zIndex = 402;
+        map.getPane('pane_BatasAdministrasiKotaBanjarmasin_2').style['mix-blend-mode'] = 'normal';
+        var layer_BatasAdministrasiKotaBanjarmasin_2 = new L.geoJson(json_BatasAdministrasiKotaBanjarmasin_2, {
+            attribution: '',
+            interactive: false,
+            dataVar: 'json_BatasAdministrasiKotaBanjarmasin_2',
+            layerName: 'layer_BatasAdministrasiKotaBanjarmasin_2',
+            pane: 'pane_BatasAdministrasiKotaBanjarmasin_2',
+            onEachFeature: pop_BatasAdministrasiKotaBanjarmasin_2,
+            style: style_BatasAdministrasiKotaBanjarmasin_2_0,
+        });
+        bounds_group.addLayer(layer_BatasAdministrasiKotaBanjarmasin_2);
+        map.addLayer(layer_BatasAdministrasiKotaBanjarmasin_2);
+        function pop_TitikKoordinatBanksampah2025_3(feature, layer) {
+            layer.on({
+                mouseout: function(e) {
+                    for (var i in e.target._eventParents) {
+                        if (typeof e.target._eventParents[i].resetStyle === 'function') {
+                            e.target._eventParents[i].resetStyle(e.target);
+                        }
+                    }
+                },
+                mouseover: highlightFeature,
+            });
+            var popupContent = '<table>\
+                    <tr>\
+                        <td class="visible-with-data" id="No" colspan="2"><strong>No</strong><br />' + (feature.properties['No'] !== null ? autolinker.link(String(feature.properties['No']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Bank Sampah</th>\
+                        <td class="visible-with-data" id="Bank Sampah">' + (feature.properties['Bank Sampah'] !== null ? autolinker.link(String(feature.properties['Bank Sampah']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jumlah Nasabah</th>\
+                        <td class="visible-with-data" id="Jumlah Nasabah">' + (feature.properties['Jumlah Nasabah'] !== null ? autolinker.link(String(feature.properties['Jumlah Nasabah']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Contact Person</th>\
+                        <td class="visible-with-data" id="Contact Person">' + (feature.properties['Contact Person'] !== null ? autolinker.link(String(feature.properties['Contact Person']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Jadwal</th>\
+                        <td class="visible-with-data" id="Jadwal">' + (feature.properties['Jadwal'] !== null ? autolinker.link(String(feature.properties['Jadwal']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Alamat</th>\
+                        <td class="visible-with-data" id="Alamat">' + (feature.properties['Alamat'] !== null ? autolinker.link(String(feature.properties['Alamat']).replace(/'/g, '\'').toLocaleString()) : '') + '</td>\
+                    </tr>\
+                    <tr>\
+                        <th scope="row">Foto</th>\
+                        <td class="visible-with-data" id="Foto">' + (feature.properties['Foto'] !== null ? '<img src="images/' + String(feature.properties['Foto']).replace(/[\\/:]/g, '_').trim().replace(/'/g, '\'').replace(/"/g, '&quot;') + '">' : '') + '</td>\
+                    </tr>\
+                </table>';
+            var content = removeEmptyRowsFromPopupContent(popupContent, feature);
+			layer.on('popupopen', function(e) {
+				addClassToPopupIfMedia(content, e.popup);
+			});
+			layer.bindPopup(content, { maxHeight: 400 });
+        }
+
+        function style_TitikKoordinatBanksampah2025_3_0() {
+            return {
+                pane: 'pane_TitikKoordinatBanksampah2025_3',
+        rotationAngle: 0.0,
+        rotationOrigin: 'center center',
+        icon: L.icon({
+            iconUrl: 'markers/TitikKoordinatBanksampah2025_3.svg',
+            iconSize: [19.000000000000004, 19.000000000000004]
+        }),
+                interactive: true,
+            }
+        }
+        map.createPane('pane_TitikKoordinatBanksampah2025_3');
+        map.getPane('pane_TitikKoordinatBanksampah2025_3').style.zIndex = 403;
+        map.getPane('pane_TitikKoordinatBanksampah2025_3').style['mix-blend-mode'] = 'normal';
+        var layer_TitikKoordinatBanksampah2025_3 = new L.geoJson(json_TitikKoordinatBanksampah2025_3, {
+            attribution: '',
+            interactive: true,
+            dataVar: 'json_TitikKoordinatBanksampah2025_3',
+            layerName: 'layer_TitikKoordinatBanksampah2025_3',
+            pane: 'pane_TitikKoordinatBanksampah2025_3',
+            onEachFeature: pop_TitikKoordinatBanksampah2025_3,
+            pointToLayer: function (feature, latlng) {
+                return L.marker(latlng, style_TitikKoordinatBanksampah2025_3_0(feature));
+            },
+        });
+        bounds_group.addLayer(layer_TitikKoordinatBanksampah2025_3);
+        map.addLayer(layer_TitikKoordinatBanksampah2025_3);
+        var overlaysTree = [
+            {label: 'Titik Koordinat Bank sampah 2025', layer: layer_TitikKoordinatBanksampah2025_3},
+            {label: 'Batas Administrasi Kota Banjarmasin', layer: layer_BatasAdministrasiKotaBanjarmasin_2},
+            {label: 'Batas Kecamatan Kota Banjarmasin', layer: layer_BatasKecamatanKotaBanjarmasin_1},
+            {label: "ESRI Standard", layer: layer_ESRIStandard_0},]
+        var lay = L.control.layers.tree(null, overlaysTree,{
+            collapsed: false,
+        });
+        lay.addTo(map);
+        setBounds();
+
+        (function() {
+            var layerContainer = lay.getContainer();
+            var targetSidebar = document.getElementById('sidebar-layer-container');
+            if (layerContainer && targetSidebar) {
+                targetSidebar.appendChild(layerContainer);
+                layerContainer.classList.add('leaflet-control-layers-expanded');
+            }
+            setTimeout(function() { map.invalidateSize(); }, 50);
+        })();
+        </script>
+
+        <div id="foto-lightbox" onclick="this.style.display='none'">
+            <img id="foto-lightbox-img" src="" alt="Perbesar Foto">
+        </div>
+
+        <script>
+        document.addEventListener('click', function(e) {
+            if (e.target && e.target.tagName === 'IMG' && 
+               (e.target.closest('.sidebar-right-body') || e.target.closest('.leaflet-popup-content'))) {
+                var lightbox = document.getElementById('foto-lightbox');
+                var lightboxImg = document.getElementById('foto-lightbox-img');
+                lightboxImg.src = e.target.src;
+                lightbox.style.display = 'flex';
+            }
+        });
+
+        var rightSidebar = document.getElementById('rightSidebar');
+        var rightTitle = document.getElementById('rightSidebarTitle');
+        var rightBody = document.getElementById('rightSidebarBody');
+        var closeBtn = document.getElementById('rightSidebarClose');
+
+        function closeRightSidebar() {
+            rightSidebar.classList.remove('active');
+            map.closePopup();
+            setTimeout(function() { map.invalidateSize(); }, 40);
+        }
+
+        closeBtn.addEventListener('click', closeRightSidebar);
+
+        map.on('popupopen', function(e) {
+            var content = e.popup.getContent();
+            var tempDiv = document.createElement('div');
+
+            if (typeof content === 'string') {
+                tempDiv.innerHTML = content;
+            } else if (content instanceof HTMLElement) {
+                tempDiv.appendChild(content.cloneNode(true));
+            }
+
+            var titleText = 'Informasi Bank Sampah';
+
+            var rows = tempDiv.querySelectorAll('tr');
+            rows.forEach(function(row) {
+                var th = row.querySelector('th');
+                var td = row.querySelector('td');
+                if (td && td.id === 'No') {
+                    row.remove();
+                    return;
+                }
+                if (th && td) {
+                    var label = th.textContent.trim().toLowerCase();
+                    if (label === 'kecamatan' || label === 'name') {
+                        titleText = td.textContent.trim();
+                        row.remove();
+                    }
+                    if (label === 'no' || label === 'fid') {
+                        row.remove();
+                    }
+                }
+            });
+
+            rightTitle.textContent = titleText;
+            rightBody.innerHTML = tempDiv.innerHTML;
+            rightSidebar.classList.add('active');
+
+            setTimeout(function() { map.invalidateSize(); }, 40);
+        });
+
+        map.on('click', function() {
+            if (typeof modeKlikPeta !== 'undefined' && modeKlikPeta) return;
+            if (rightSidebar.classList.contains('active') && !userLatLng) {
+                closeRightSidebar();
+            }
+        });
+
+        (function() {
+            var filterDropdown = document.getElementById('filterKecamatan');
+            var legendaLabel = document.getElementById('legendaUnitLabel');
+            var legendaLabelMini = document.getElementById('legendaUnitLabelMini');
+
+            function isPointInRing(lng, lat, ring) {
+                var inside = false;
+                for (var i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+                    var xi = ring[i][0], yi = ring[i][1];
+                    var xj = ring[j][0], yj = ring[j][1];
+                    var intersect = ((yi > lat) !== (yj > lat)) &&
+                                    (lng < (xj - xi) * (lat - yi) / (yj - yi) + xi);
+                    if (intersect) inside = !inside;
+                }
+                return inside;
+            }
+
+            function isPointInGeometry(lng, lat, geometry) {
+                if (!geometry) return false;
+                if (geometry.type === 'Polygon') {
+                    return isPointInRing(lng, lat, geometry.coordinates[0]);
+                } else if (geometry.type === 'MultiPolygon') {
+                    for (var i = 0; i < geometry.coordinates.length; i++) {
+                        if (isPointInRing(lng, lat, geometry.coordinates[i][0])) {
+                            return true;
+                        }
+                    }
+                }
+                return false;
+            }
+
+            function getFeatureKecamatan(feature) {
+                var props = feature.properties || {};
+                if (props['Kecamatan']) return String(props['Kecamatan']).trim();
+
+                if (feature.geometry && feature.geometry.coordinates && typeof json_BatasKecamatanKotaBanjarmasin_1 !== 'undefined') {
+                    var lng = feature.geometry.coordinates[0];
+                    var lat = feature.geometry.coordinates[1];
+                    var kecFeatures = json_BatasKecamatanKotaBanjarmasin_1.features || [];
+                    for (var i = 0; i < kecFeatures.length; i++) {
+                        if (isPointInGeometry(lng, lat, kecFeatures[i].geometry)) {
+                            return String(kecFeatures[i].properties['name']).trim();
+                        }
+                    }
+                }
+
+                var alamat = String(props['Alamat'] || '').toLowerCase();
+                var listKec = ['Banjarmasin Barat', 'Banjarmasin Selatan', 'Banjarmasin Tengah', 'Banjarmasin Timur', 'Banjarmasin Utara'];
+                for (var k = 0; k < listKec.length; k++) {
+                    if (alamat.indexOf(listKec[k].toLowerCase()) !== -1) {
+                        return listKec[k];
+                    }
+                }
+                return '';
+            }
+
+            window.filterPetaKecamatan = function(selectedKec) {
+                var val = (!selectedKec || selectedKec === 'ALL' || selectedKec === 'all') ? 'ALL' : selectedKec;
+
+                if (filterDropdown && filterDropdown.value !== val) {
+                    filterDropdown.value = val;
+                }
+
+                if (rightSidebar.classList.contains('active')) {
+                    rightSidebar.classList.remove('active');
+                    map.closePopup();
+                }
+
+                var allFeatures = (json_TitikKoordinatBanksampah2025_3 && json_TitikKoordinatBanksampah2025_3.features) || [];
+                var filteredFeatures = (val === 'ALL')
+                    ? allFeatures
+                    : allFeatures.filter(function(f) {
+                        return getFeatureKecamatan(f).toLowerCase() === val.toLowerCase();
+                    });
+
+                layer_TitikKoordinatBanksampah2025_3.clearLayers();
+                layer_TitikKoordinatBanksampah2025_3.addData(filteredFeatures);
+
+                if (typeof muatUlangMarkerBankSampah === 'function') {
+                    muatUlangMarkerBankSampah();
+                }
+
+                if (userLatLng && typeof prosesTitikPengguna === 'function') {
+                    prosesTitikPengguna(userLatLng, 'Titik Lokasi Anda');
+                }
+
+                if (legendaLabel) {
+                    if (val === 'ALL') {
+                        legendaLabel.textContent = 'Lokasi Bank Sampah (' + filteredFeatures.length + ' Unit)';
+                        if (legendaLabelMini) legendaLabelMini.textContent = 'Bank Sampah (' + filteredFeatures.length + ' Unit)';
+                    } else {
+                        legendaLabel.textContent = 'Bank Sampah ' + val.replace('Banjarmasin ', '') + ' (' + filteredFeatures.length + ' Unit)';
+                        if (legendaLabelMini) legendaLabelMini.textContent = val.replace('Banjarmasin ', '') + ' (' + filteredFeatures.length + ' Unit)';
+                    }
+                }
+
+                var targetBounds = null;
+                layer_BatasKecamatanKotaBanjarmasin_1.eachLayer(function(l) {
+                    layer_BatasKecamatanKotaBanjarmasin_1.resetStyle(l);
+                    var kecName = String((l.feature && l.feature.properties && l.feature.properties['name']) || '');
+                    if (val !== 'ALL') {
+                        if (kecName.toLowerCase() === val.toLowerCase()) {
+                            l.setStyle({ fillOpacity: 0.75, weight: 3 });
+                            targetBounds = l.getBounds();
+                        } else {
+                            l.setStyle({ fillOpacity: 0.15, opacity: 0.3 });
+                        }
+                    }
+                });
+
+                requestAnimationFrame(function() {
+                    map.invalidateSize({ animate: false });
+                    if (val === 'ALL') {
+                        map.flyToBounds(defaultBounds, {
+                            padding: [24, 24],
+                            duration: 0.25,
+                            easeLinearity: 0.35
+                        });
+                    } else if (targetBounds && targetBounds.isValid()) {
+                        map.flyToBounds(targetBounds, {
+                            padding: [28, 28],
+                            duration: 0.25,
+                            easeLinearity: 0.35
+                        });
+                    } else if (layer_TitikKoordinatBanksampah2025_3.getBounds().isValid()) {
+                        map.flyToBounds(layer_TitikKoordinatBanksampah2025_3.getBounds(), {
+                            padding: [30, 30],
+                            duration: 0.25,
+                            easeLinearity: 0.35
+                        });
+                    }
+                });
+            };
+
+            if (filterDropdown) {
+                filterDropdown.addEventListener('change', function() {
+                    window.filterPetaKecamatan(this.value);
+                });
+            }
+
+            if (window.self !== window.top) {
+                try {
+                    var parentFilter = window.parent.document.getElementById('filterKecamatan');
+                    if (parentFilter) {
+                        if (parentFilter.value && parentFilter.value !== 'ALL') {
+                            window.filterPetaKecamatan(parentFilter.value);
+                        }
+                        parentFilter.addEventListener('change', function() {
+                            window.filterPetaKecamatan(this.value);
+                        });
+                    }
+                } catch (err) {
+                }
+            }
+        })();
+        </script>
+        <script>
+        var userLatLng = null;
+        var userMarker = null;
+        var routeLayer = null;
+        var modeKlikPeta = false;
+        var daftarMarkerBank = [];
+
+        function muatUlangMarkerBankSampah() {
+            daftarMarkerBank = [];
+            layer_TitikKoordinatBanksampah2025_3.eachLayer(function(layer) {
+                if (layer instanceof L.Marker && layer.feature && layer.feature.properties && layer.feature.properties['Bank Sampah']) {
+                    var item = {
+                        nama: layer.feature.properties['Bank Sampah'],
+                        latlng: layer.getLatLng(),
+                        marker: layer,
+                        jarakLurus: null,
+                        jarakJalan: null,
+                        routeGeoJSON: null
+                    };
+                    daftarMarkerBank.push(item);
+
+                    if (layer._nearestClickHandler) {
+                        layer.off('click', layer._nearestClickHandler);
+                    }
+                    layer._nearestClickHandler = function() {
+                        if (userLatLng) {
+                            tampilkanRuteKeBank(item);
+                        }
+                    };
+                    layer.on('click', layer._nearestClickHandler);
+                }
+            });
+        }
+
+        muatUlangMarkerBankSampah();
+
+        function fmtJarak(m) {
+            return m < 1000 ? Math.round(m) + ' m' : (m / 1000).toFixed(2) + ' km';
+        }
+
+        function fmtDurasiDariJarak(meter) {
+            // Kecepatan rata-rata dalam kota Banjarmasin ±30 km/jam (500 m/menit) + 2 menit jeda persimpangan
+            var menit = Math.max(1, Math.round((meter / 500) + 2));
+            return '± ' + menit + ' mnt';
+        }
+
+        function deteksiGPS() {
+            var btn = document.getElementById('btnGps');
+            if (!navigator.geolocation) {
+                alert('Browser tidak mendukung GPS. Gunakan tombol "Pilih Titik" lalu klik posisi Anda di peta.');
+                return;
+            }
+            btn.innerHTML = '<i class="bi bi-hourglass-split"></i> Mencari...';
+            btn.disabled = true;
+
+            navigator.geolocation.getCurrentPosition(
+                function(pos) {
+                    btn.innerHTML = '<i class="bi bi-crosshair"></i> Lokasi Saya';
+                    btn.disabled = false;
+                    prosesTitikPengguna(L.latLng(pos.coords.latitude, pos.coords.longitude), 'Lokasi GPS Anda');
+                },
+                function() {
+                    btn.innerHTML = '<i class="bi bi-crosshair"></i> Lokasi Saya';
+                    btn.disabled = false;
+                    alert('GPS laptop belum aktif atau diblokir. Klik tombol "Pilih Titik" lalu klik langsung posisi Anda di peta.');
+                },
+                { enableHighAccuracy: false, timeout: 12000, maximumAge: 60000 }
+            );
+        }
+
+        function toggleModeKlikPeta() {
+            modeKlikPeta = !modeKlikPeta;
+            var btn = document.getElementById('btnPilihTitik');
+            if (modeKlikPeta) {
+                btn.classList.add('active');
+                btn.innerHTML = '<i class="bi bi-geo"></i> Klik Peta...';
+                map.getContainer().style.cursor = 'crosshair';
+            } else {
+                btn.classList.remove('active');
+                btn.innerHTML = '<i class="bi bi-cursor"></i> Pilih Titik';
+                map.getContainer().style.cursor = '';
+            }
+        }
+
+        map.on('click', function(e) {
+            if (!modeKlikPeta) return;
+            toggleModeKlikPeta();
+            prosesTitikPengguna(e.latlng, 'Titik Pilihan Anda');
+        });
+
+        async function ambilRuteOSRM(asal, tujuan) {
+            var url = 'https://router.project-osrm.org/route/v1/driving/' +
+                asal.lng + ',' + asal.lat + ';' + tujuan.lng + ',' + tujuan.lat +
+                '?overview=full&geometries=geojson';
+            var res = await fetch(url);
+            var json = await res.json();
+            if (json.code === 'Ok' && json.routes && json.routes.length > 0) {
+                return json.routes[0];
+            }
+            return null;
+        }
+
+        async function prosesTitikPengguna(latlng, label) {
+            userLatLng = latlng;
+            if (userMarker) map.removeLayer(userMarker);
+
+            userMarker = L.circleMarker(latlng, {
+                radius: 8,
+                fillColor: '#1d4ed8',
+                color: '#ffffff',
+                weight: 3,
+                fillOpacity: 1
+            }).addTo(map).bindPopup('<b>' + label + '</b>').openPopup();
+
+            document.getElementById('btnResetLokasi').style.display = 'flex';
+            rightSidebar.classList.add('active');
+            document.getElementById('nearestRightPanel').style.display = 'block';
+            document.getElementById('nearestRankList').innerHTML =
+                '<div style="font-size:11.5px; color:#1b5e20; padding:6px 0;"><i class="bi bi-arrow-repeat"></i> Menghitung rute jalan raya terdekat...</div>';
+
+            map.invalidateSize();
+            map.setView(latlng, Math.max(map.getZoom(), 15), { animate: true });
+
+            daftarMarkerBank.forEach(function(b) {
+                b.jarakLurus = latlng.distanceTo(b.latlng);
+                b.jarakJalan = null;
+                b.routeGeoJSON = null;
+            });
+
+            // Hitung rute jalan raya untuk 15 kandidat terdekat
+            var kandidat = daftarMarkerBank.slice().sort(function(a, b) {
+                return a.jarakLurus - b.jarakLurus;
+            }).slice(0, 15);
+
+            await Promise.all(kandidat.map(async function(k) {
+                try {
+                    var rt = await ambilRuteOSRM(latlng, k.latlng);
+                    if (rt) {
+                        k.jarakJalan = rt.distance;
+                        k.routeGeoJSON = rt.geometry;
+                    }
+                } catch (e) {}
+            }));
+
+            var terurut = daftarMarkerBank.slice().sort(function(a, b) {
+                var ja = a.jarakJalan !== null ? a.jarakJalan : a.jarakLurus + 50000;
+                var jb = b.jarakJalan !== null ? b.jarakJalan : b.jarakLurus + 50000;
+                return ja - jb;
+            });
+
+            var top5 = terurut.slice(0, 5);
+            var html = '';
+            top5.forEach(function(item, idx) {
+                var j = item.jarakJalan !== null ? item.jarakJalan : item.jarakLurus;
+                var dur = item.jarakJalan !== null ? ' &bull; ' + fmtDurasiDariJarak(item.jarakJalan) : '';
+                html += '<div class="nearest-rank-item" id="rank-' + idx + '" onclick="pilihRekomendasi(' + idx + ')">' +
+                        '<span class="rank-name-text">' + (idx + 1) + '. ' + item.nama + '</span>' +
+                        '<span class="rank-dist-badge">' + fmtJarak(j) + dur + '</span>' +
+                        '</div>';
+            });
+            document.getElementById('nearestRankList').innerHTML = html;
+            window._top5BankSampah = top5;
+
+            if (top5.length > 0) {
+                pilihRekomendasi(0);
+            }
+        }
+
+        function pilihRekomendasi(idx) {
+            var item = window._top5BankSampah[idx];
+            if (!item) return;
+
+            document.querySelectorAll('.nearest-rank-item').forEach(function(el) { el.classList.remove('active'); });
+            var elAktif = document.getElementById('rank-' + idx);
+            if (elAktif) elAktif.classList.add('active');
+
+            // Isi detail atribut bank sampah di panel kanan & gambar rutenya secara langsung
+            item.marker.fire('click');
+            tampilkanRuteKeBank(item);
+        }
+
+        async function tampilkanRuteKeBank(item) {
+            if (!userLatLng) return;
+
+            if (item.jarakJalan === null) {
+                try {
+                    var rtBaru = await ambilRuteOSRM(userLatLng, item.latlng);
+                    if (rtBaru) {
+                        item.jarakJalan = rtBaru.distance;
+                        item.routeGeoJSON = rtBaru.geometry;
+                    }
+                } catch (e) {}
+            }
+
+            var summaryEl = document.getElementById('routeSummaryBox');
+            var gmapsEl = document.getElementById('btnGmapsNav');
+            var j = item.jarakJalan !== null ? item.jarakJalan : item.jarakLurus;
+
+            summaryEl.style.display = 'block';
+            summaryEl.innerHTML = '<strong><i class="bi bi-compass"></i> Jarak via jalan: ' + fmtJarak(j) +
+                (item.jarakJalan !== null ? ' (' + fmtDurasiDariJarak(item.jarakJalan) + ')' : '') + '</strong>' +
+                '<div style="font-size:10.5px; color:#475569; margin-top:2px;">*Estimasi jalur OpenStreetMap (±30 km/jam).</div>';
+
+            gmapsEl.style.display = 'flex';
+            gmapsEl.href = 'https://www.google.com/maps/dir/?api=1&origin=' +
+                userLatLng.lat + ',' + userLatLng.lng + '&destination=' + item.latlng.lat + ',' + item.latlng.lng;
+
+            if (routeLayer) map.removeLayer(routeLayer);
+
+            if (item.routeGeoJSON) {
+                routeLayer = L.geoJSON(item.routeGeoJSON, {
+                    style: { color: '#1d4ed8', weight: 5, opacity: 0.88 }
+                }).addTo(map);
+
+                routeLayer.bindTooltip(item.nama + ' &bull; ' + fmtJarak(item.jarakJalan) + ' (' + fmtDurasiDariJarak(item.jarakJalan) + ')', {
+                    permanent: true,
+                    direction: 'top',
+                    className: 'route-tooltip-badge'
+                }).openTooltip();
+
+                setTimeout(function() {
+                    map.invalidateSize();
+                    map.fitBounds(routeLayer.getBounds(), { padding: [60, 60] });
+                }, 60);
+            } else {
+                routeLayer = L.polyline([userLatLng, item.latlng], { color: '#1d4ed8', weight: 4, dashArray: '8,8' }).addTo(map);
+                setTimeout(function() {
+                    map.invalidateSize();
+                    map.fitBounds(routeLayer.getBounds(), { padding: [60, 60] });
+                }, 60);
+            }
+        }
+
+        function resetLokasiPengguna() {
+            userLatLng = null;
+            if (userMarker) map.removeLayer(userMarker);
+            if (routeLayer) map.removeLayer(routeLayer);
+            document.getElementById('btnResetLokasi').style.display = 'none';
+            document.getElementById('nearestRightPanel').style.display = 'none';
+            document.getElementById('routeSummaryBox').style.display = 'none';
+            document.getElementById('btnGmapsNav').style.display = 'none';
+            closeRightSidebar();
+        }
+        </script>
+    </body>
+</html>
